@@ -1,3 +1,7 @@
+# 4.1.0
+
+[DASD-16851](https://skillsfundingagency.atlassian.net/browse/DASD-16851): Added an optional `excludeBlobsWithPrefix` array parameter to `defender-for-storage.json`, so blobs under given prefixes are not scanned on upload. 
+
 # 4.0.0
 
 [DASD-15537](https://skillsfundingagency.atlassian.net/browse/DASD-15537): **Breaking change.** Rewrote `scheduled-query-alert.json` on the current `Microsoft.Insights/scheduledQueryRules` API (`2026-03-01`, `kind: LogAlert`) so log search alerts can use dynamic thresholds. The previous `2018-04-16` API only supported static thresholds. A search of the SkillsFundingAgency GitHub organisation found no callers of this template, so it was changed in place rather than adding a v2.
