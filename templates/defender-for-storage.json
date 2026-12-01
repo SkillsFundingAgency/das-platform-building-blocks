@@ -32,13 +32,20 @@
                 "blobIndexTags",
                 "None"
             ]
+        },
+        "excludeBlobsWithPrefix": {
+            "type": "array",
+            "defaultValue": []
         }
     },
     "variables": {
         "malwareScanningBase": {
             "onUpload": {
                 "isEnabled": "[parameters('enableOnUploadMalwareScanning')]",
-                "capGBPerMonth": "[parameters('capGBPerMonth')]"
+                "capGBPerMonth": "[parameters('capGBPerMonth')]",
+                "filters": {
+                    "excludeBlobsWithPrefix": "[parameters('excludeBlobsWithPrefix')]"
+                }
             },
             "blobScanResultsOptions": "[parameters('blobScanResultsOptions')]"
         }
