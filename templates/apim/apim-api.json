@@ -1,0 +1,132 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "apimName": {
+      "type": "string",
+      "metadata": {
+        "description": "Name of the APIM instance to create the API in"
+      }
+    },
+    "apiName": {
+      "type": "string",
+      "metadata": {
+        "description": "Resource name of the API"
+      }
+    },
+    "apiDisplayName": {
+      "type": "string",
+      "metadata": {
+        "description": "Display name of the API"
+      }
+    },
+    "apiDescription": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Description of the API"
+      }
+    },
+    "apiPath": {
+      "type": "string",
+      "metadata": {
+        "description": "Path the API is exposed on, relative to the APIM gateway base URL"
+      }
+    },
+    "serviceUrl": {
+      "type": "string",
+      "metadata": {
+        "description": "Backend service URL the API forwards requests to"
+      }
+    },
+    "protocols": {
+      "type": "array",
+      "defaultValue": [
+        "https"
+      ],
+      "metadata": {
+        "description": "Protocols the API can be invoked on"
+      }
+    },
+    "subscriptionRequired": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Whether a subscription key is required to call the API"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "metadata": {
+        "description": "Operations to create on the API. Each item requires name, displayName, method and urlTemplate"
+      }
+    },
+    "policyFormat": {
+      "type": "string",
+      "allowedValues": [
+        "rawxml",
+        "xml"
+      ],
+      "defaultValue": "rawxml",
+      "metadata": {
+        "description": "Format of the API policy"
+      }
+    },
+    "policyContent": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Content of the API scoped policy. No API scoped policy is set when empty. Omit <base /> to avoid inheriting the global policy"
+      }
+    }
+  },
+  "variables": {
+    "apiResourceName": "[concat(parameters('apimName'), '/', parameters('apiName'))]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ApiManagement/service/apis",
+      "apiVersion": "2022-08-01",
+      "name": "[variables('apiResourceName')]",
+      "properties": {
+        "displayName": "[parameters('apiDisplayName')]",
+        "description": "[parameters('apiDescription')]",
+        "path": "[parameters('apiPath')]",
+        "serviceUrl": "[parameters('serviceUrl')]",
+        "protocols": "[parameters('protocols')]",
+        "subscriptionRequired": "[parameters('subscriptionRequired')]"
+      }
+    },
+    {
+      "type": "Microsoft.ApiManagement/service/apis/operations",
+      "apiVersion": "2022-08-01",
+      "name": "[concat(variables('apiResourceName'), '/', parameters('operations')[copyIndex()].name)]",
+      "copy": {
+        "name": "operationsCopy",
+        "count": "[length(parameters('operations'))]"
+      },
+      "properties": {
+        "displayName": "[parameters('operations')[copyIndex()].displayName]",
+        "method": "[parameters('operations')[copyIndex()].method]",
+        "urlTemplate": "[parameters('operations')[copyIndex()].urlTemplate]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), parameters('apiName'))]"
+      ]
+    },
+    {
+      "condition": "[not(empty(parameters('policyContent')))]",
+      "type": "Microsoft.ApiManagement/service/apis/policies",
+      "apiVersion": "2022-08-01",
+      "name": "[concat(variables('apiResourceName'), '/policy')]",
+      "properties": {
+        "format": "[parameters('policyFormat')]",
+        "value": "[parameters('policyContent')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimName'), parameters('apiName'))]"
+      ]
+    }
+  ],
+  "outputs": {}
+}
