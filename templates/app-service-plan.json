@@ -46,6 +46,13 @@
         "Premium0V3"
       ],
       "defaultValue": "Standard"
+    },
+    "perSiteScaling": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Lets each app on the plan be limited to fewer instances with numberOfWorkers"
+      }
     }
   },
   "variables": {
@@ -86,7 +93,7 @@
       "apiVersion": "2016-09-01",
       "name": "[parameters('appServicePlanName')]",
       "location": "[parameters('aspLocation')]",
-      "properties": "[if(variables('DeployToASE'), variables('ASPResourceProperties').WithASE, variables('ASPResourceProperties').WithoutASE)]",
+      "properties": "[union(if(variables('DeployToASE'), variables('ASPResourceProperties').WithASE, variables('ASPResourceProperties').WithoutASE), createObject('perSiteScaling', parameters('perSiteScaling')))]",
       "sku": "[if(variables('DeployToASE'), variables('defaultAppServicePlanSKUs').Isolated, variables('defaultAppServicePlanSKUs').NonASE)]"
     }
   ],

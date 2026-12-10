@@ -127,6 +127,13 @@
       "metadata": {
         "description": "This causes all outbound traffic to route through the Virtual Network. Virtual Network Security Groups and User Defined Routes will also be applied when enabled"
       }
+    },
+    "numberOfWorkers": {
+      "type": "int",
+      "defaultValue": 0,
+      "metadata": {
+        "description": "Limits the app and its staging slot to this many instances. Only applies when perSiteScaling is enabled on the App Service plan. 0 leaves it unset"
+      }
     }
   },
   "variables": {
@@ -157,7 +164,28 @@
     "useAppServiceStagingSlotAppSettingsCombined": "[union(parameters('appServiceSlotAppSettings').array, variables('appServiceStagingSlotAppSettings'))]",
     "appServiceApiVersion": "2023-12-01",
     "appServiceProductionSlotAppSettingsCombined": "[union(parameters('appServiceAppSettings').array, variables('appServiceProductionSlotAppSettings'))]",
-    "appServiceStagingSlotAppSettingsCombined": "[union(parameters('appServiceAppSettings').array, variables('appServiceStagingSlotAppSettings'))]"
+    "appServiceStagingSlotAppSettingsCombined": "[union(parameters('appServiceAppSettings').array, variables('appServiceStagingSlotAppSettings'))]",
+    "numberOfWorkersSiteConfig": "[if(greater(parameters('numberOfWorkers'), 0), createObject('numberOfWorkers', parameters('numberOfWorkers')), createObject())]",
+    "productionSlotSiteConfig": {
+      "alwaysOn": true,
+      "appSettings": "[variables('appServiceProductionSlotAppSettingsCombined')]",
+      "connectionStrings": "[parameters('appServiceConnectionStrings').array]",
+      "virtualApplications": "[parameters('appServiceVirtualApplications')]",
+      "ipSecurityRestrictions": "[parameters('ipSecurityRestrictions')]",
+      "minTlsVersion": "1.2",
+      "minTlsCipherSuite": "[parameters('minTlsCipherSuite')]",
+      "ftpsState": "Disabled",
+      "healthCheckPath": "[parameters('healthCheckPath')]"
+    },
+    "stagingSlotSiteConfig": {
+      "appSettings": "[if(variables('useAppServiceSlotAppSettings'), variables('useAppServiceStagingSlotAppSettingsCombined'), variables('appServiceStagingSlotAppSettingsCombined'))]",
+      "connectionStrings": "[if(variables('useAppServiceSlotConnectionStrings'), parameters('appServiceSlotConnectionStrings').array, parameters('appServiceConnectionStrings').array)]",
+      "virtualApplications": "[parameters('appServiceVirtualApplications')]",
+      "ipSecurityRestrictions": "[parameters('ipSecurityRestrictions')]",
+      "minTlsVersion": "1.2",
+      "minTlsCipherSuite": "[parameters('minTlsCipherSuite')]",
+      "ftpsState": "Disabled"
+    }
     
 
 
@@ -175,17 +203,7 @@
       "properties": {
         "serverFarmId": "[variables('appServicePlanId')]",
         "clientAffinityEnabled": false,
-        "siteConfig": {
-          "alwaysOn": true,
-          "appSettings": "[variables('appServiceProductionSlotAppSettingsCombined')]",
-          "connectionStrings": "[parameters('appServiceConnectionStrings').array]",
-          "virtualApplications": "[parameters('appServiceVirtualApplications')]",
-          "ipSecurityRestrictions": "[parameters('ipSecurityRestrictions')]",
-          "minTlsVersion": "1.2",
-          "minTlsCipherSuite": "[parameters('minTlsCipherSuite')]",
-          "ftpsState": "Disabled",
-          "healthCheckPath": "[parameters('healthCheckPath')]"
-        },
+        "siteConfig": "[union(variables('productionSlotSiteConfig'), variables('numberOfWorkersSiteConfig'))]",
         "httpsOnly": true,
         "vnetRouteAllEnabled": "[parameters('vnetRouteAllEnabled')]",
         "outboundVnetRouting": {
@@ -205,15 +223,7 @@
           "properties": {
             "serverFarmId": "[variables('appServicePlanId')]",
             "clientAffinityEnabled": false,
-            "siteConfig": {
-              "appSettings": "[if(variables('useAppServiceSlotAppSettings'), variables('useAppServiceStagingSlotAppSettingsCombined'), variables('appServiceStagingSlotAppSettingsCombined'))]",
-              "connectionStrings": "[if(variables('useAppServiceSlotConnectionStrings'), parameters('appServiceSlotConnectionStrings').array, parameters('appServiceConnectionStrings').array)]",
-              "virtualApplications": "[parameters('appServiceVirtualApplications')]",
-              "ipSecurityRestrictions": "[parameters('ipSecurityRestrictions')]",
-              "minTlsVersion": "1.2",
-              "minTlsCipherSuite": "[parameters('minTlsCipherSuite')]",
-              "ftpsState": "Disabled"
-            },
+            "siteConfig": "[union(variables('stagingSlotSiteConfig'), variables('numberOfWorkersSiteConfig'))]",
             "httpsOnly": true
           },
           "dependsOn": [
