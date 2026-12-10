@@ -1,3 +1,10 @@
+# 4.2.0
+
+[DASD-16899](https://skillsfundingagency.atlassian.net/browse/DASD-16899): Added per-app scaling, so one app on a shared App Service plan can be limited to fewer instances than the plan has. Both parameters are optional and existing deployments are unchanged.
+
+- `app-service-plan.json`: added `perSiteScaling` (default `false`).
+- `app-service-v2.json`: added `numberOfWorkers` (default `0`, which leaves it unset). It is applied to the production app and the staging slot, so the limit survives a slot swap. It only takes effect on a plan with `perSiteScaling` enabled.
+
 # 4.1.0
 
 [DASD-16851](https://skillsfundingagency.atlassian.net/browse/DASD-16851): Added an optional `excludeBlobsWithPrefix` array parameter to `defender-for-storage.json`, so blobs under given prefixes are not scanned on upload. 
